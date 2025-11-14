@@ -1,0 +1,30 @@
+[
+  {
+    "type": "positive",
+    "message": "CPU and memory usage within normal thresholds during the incident window."
+  },
+  {
+    "type": "positive",
+    "message": "No significant latency spikes observed in downstream dependencies."
+  },
+  {
+    "type": "neutral",
+    "message": "Metrics show minor deviations, possibly due to traffic surge."
+  },
+  {
+    "type": "neutral",
+    "message": "Instance autoscaling handled load effectively, with brief delay in scale-up."
+  },
+  {
+    "type": "negative",
+    "message": "CPU saturation detected across multiple pods; throttling occurred."
+  },
+  {
+    "type": "negative",
+    "message": "Memory leak suspected; gradual increase in heap utilization leading to GC pressure."
+  },
+  {
+    "type": "negative",
+    "message": "Network I/O bottleneck observed causing delayed service responses."
+  }
+]

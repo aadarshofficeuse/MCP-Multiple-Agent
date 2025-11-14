@@ -1,0 +1,30 @@
+[
+  {
+    "type": "positive",
+    "message": "All systems operational. No anomalies found in logs."
+  },
+  {
+    "type": "positive",
+    "message": "Minor transient warnings resolved automatically; no impact detected."
+  },
+  {
+    "type": "neutral",
+    "message": "Some INFO and WARN entries present; no ERROR-level events in the timeframe."
+  },
+  {
+    "type": "neutral",
+    "message": "Rolling restarts observed; services recovered within acceptable SLA."
+  },
+  {
+    "type": "negative",
+    "message": "Multiple 500 errors observed in Auth service across 3 instances."
+  },
+  {
+    "type": "negative",
+    "message": "Timeouts between Service B and the database — elevated latency for 7 minutes."
+  },
+  {
+    "type": "negative",
+    "message": "Connection pool exhaustion detected: DB connections peaked and failed to recover."
+  }
+]

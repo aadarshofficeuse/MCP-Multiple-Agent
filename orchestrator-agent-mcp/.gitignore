@@ -1,0 +1,39 @@
+# Ignore all node_modules folders (any level)
+node_modules/
+**/node_modules/
+
+# Env files
+.env
+*.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Output folders
+dist/
+build/
+coverage/
+
+# Temporary files
+*.log
+*.tmp
+*.temp
+
+# OS/system files
+.DS_Store
+Thumbs.db
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+
+# Local runtime files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local

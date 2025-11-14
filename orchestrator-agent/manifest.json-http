@@ -1,0 +1,32 @@
+{
+  "name": "orchestrator-agent",
+  "description": "Central orchestrator that triggers incident analysis by coordinating worker MCP agents and generating final RCA using OpenAI.",
+  "version": "1.0.0",
+  "port": 5000,
+  "tools": [
+    {
+      "name": "triggerIncident",
+      "description": "Accepts an incident ID, calls all worker agents, and generates a final RCA hypothesis.",
+      "endpoint": "/triggerIncident",
+      "method": "POST",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "incidentId": { "type": "string", "example": "INC-001" }
+        },
+        "required": ["incidentId"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "incidentId": { "type": "string" },
+          "hypothesis": { "type": "string" },
+          "workerResponses": {
+            "type": "array",
+            "items": { "type": "object" }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "log-worker",
+  "description": "Fetches and summarizes logs for a given incident/service. Returns a random mock message from data.json.",
+  "version": "1.0.0",
+  "port": 4001,
+  "tools": [
+    {
+      "name": "fetchLogs",
+      "description": "Fetch and summarize logs for an incident ID or service name",
+      "endpoint": "/execute",
+      "method": "POST",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": { "type": "string", "example": "fetchLogs" },
+          "params": {
+            "type": "object",
+            "properties": {
+              "incidentId": { "type": "string", "example": "INC-1234" },
+              "serviceName": { "type": "string", "example": "AuthService" }
+            },
+            "required": ["incidentId"]
+          }
+        },
+        "required": ["tool","params"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "success" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "incidentId": { "type": "string" },
+              "serviceName": { "type": "string" },
+              "logSummary": { "type": "string" },
+              "sampleType": { "type": "string", "enum": ["positive","neutral","negative"] }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

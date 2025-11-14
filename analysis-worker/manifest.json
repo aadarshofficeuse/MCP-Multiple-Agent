@@ -1,0 +1,44 @@
+{
+  "name": "analysis-worker",
+  "description": "Performs incident analysis by evaluating metrics and system health. Returns a random analytical message from data.json.",
+  "version": "1.0.0",
+  "port": 4002,
+  "tools": [
+    {
+      "name": "analyzeMetrics",
+      "description": "Analyze metrics and generate insights for a given incident ID",
+      "endpoint": "/execute",
+      "method": "POST",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": { "type": "string", "example": "analyzeMetrics" },
+          "params": {
+            "type": "object",
+            "properties": {
+              "incidentId": { "type": "string", "example": "INC-9876" },
+              "serviceName": { "type": "string", "example": "PaymentService" }
+            },
+            "required": ["incidentId"]
+          }
+        },
+        "required": ["tool", "params"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "success" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "incidentId": { "type": "string" },
+              "serviceName": { "type": "string" },
+              "analysisSummary": { "type": "string" },
+              "sampleType": { "type": "string", "enum": ["positive","neutral","negative"] }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

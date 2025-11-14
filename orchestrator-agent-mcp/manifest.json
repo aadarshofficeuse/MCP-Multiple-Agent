@@ -1,0 +1,23 @@
+{
+  "name": "orchestrator-agent",
+  "version": "1.0.0",
+  "description": "MCP Orchestrator that decides which worker agents to call for incident RCA",
+  "entry_point": {
+    "http": {
+      "url": "http://localhost:3007/mcp"
+    }
+  },
+  "tools": [
+    {
+      "name": "triggerIncident",
+      "description": "Triggers incident workflow and orchestrates worker agents",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "incidentId": { "type": "string", "description": "Incident ID to analyze" }
+        },
+        "required": ["incidentId"]
+      }
+    }
+  ]
+}

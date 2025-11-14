@@ -1,0 +1,17 @@
+{
+  "name": "orchestrator-agent",
+  "description": "An MCP agent that orchestrates incident resolution across worker agents.",
+  "tools": [
+    {
+      "name": "triggerIncident",
+      "description": "Triggers incident handling and root cause analysis",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "incidentId": { "type": "string", "description": "Incident identifier" }
+        },
+        "required": ["incidentId"]
+      }
+    }
+  ]
+}

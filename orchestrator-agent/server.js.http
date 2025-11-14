@@ -1,0 +1,174 @@
+import express from "express";
+import bodyParser from "body-parser";
+import axios from "axios";
+import fs from "fs-extra";
+import morgan from "morgan";
+import dotenv from "dotenv";
+import OpenAI from "openai";
+import path from "path";
+
+dotenv.config();
+
+const app = express();
+app.use(bodyParser.json());
+app.use(morgan("tiny"));
+
+const PORT = process.env.PORT || 5000;
+
+const WORKERS = {
+    logWorker: {
+        url: "http://localhost:4002/execute",
+        manifestPath: "../log-worker/manifest.json"
+    },
+    analysisWorker: {
+        url: "http://localhost:4003/execute",
+        manifestPath: "../analysis-worker/manifest.json"
+    }
+};
+
+const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY
+});
+
+async function loadManifests() {
+    const result = {};
+    for (const [name, info] of Object.entries(WORKERS)) {
+        try {
+            const manifest = await fs.readJson(path.resolve(info.manifestPath));
+            result[name] = manifest.tools;
+        } catch (err) {
+            console.error(`⚠️ Could not load manifest for ${name}: ${err.message}`);
+        }
+    }
+    return result;
+}
+
+async function callWorker(name, tool, params) {
+    try {
+        const res = await axios.post(WORKERS[name].url, { tool, params });
+        return { worker: name, ...res.data };
+    } catch (err) {
+        console.error(`❌ Error calling ${name}:`, err.message);
+        return { worker: name, status: "error", error: err.message };
+    }
+}
+
+async function decideTools(incidentId, availableTools) {
+    try {
+        const prompt = `
+You are an AI Orchestrator that decides which tools to invoke to handle system incidents.
+
+Incident: ${incidentId}
+
+Available worker tools:
+${JSON.stringify(availableTools, null, 2)}
+
+Rules:
+- Select the most relevant tools based on the incident context.
+- Respond in JSON format:
+  [
+    {"worker": "logWorker", "tool": "fetchLogs"},
+    {"worker": "analysisWorker", "tool": "analyzeMetrics"}
+  ]
+
+If you think only one is needed, return just that one.
+`;
+
+        const completion = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+                { role: "system", content: "You are an intelligent orchestration planner." },
+                { role: "user", content: prompt }
+            ],
+            temperature: 0.2
+        });
+
+        let text = completion.choices[0].message.content.trim();
+
+        // Remove code fences or markdown formatting
+        text = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+
+        // Handle cases where model adds explanation before JSON
+        const jsonStart = text.indexOf("[");
+        const jsonEnd = text.lastIndexOf("]");
+        if (jsonStart !== -1 && jsonEnd !== -1) {
+            text = text.slice(jsonStart, jsonEnd + 1);
+        }
+
+        let parsed = [];
+        try {
+            parsed = JSON.parse(text);
+        } catch (err) {
+            console.error("❌ JSON parse failed. Raw text:", text);
+        }
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+        console.error("❌ Decision error:", err.message);
+        return [];
+    }
+}
+
+async function generateHypothesis(workerResponses) {
+    try {
+        const prompt = `
+You are an experienced Site Reliability Engineer.
+
+Worker responses:
+${JSON.stringify(workerResponses, null, 2)}
+
+Generate a concise, clear Root Cause Hypothesis for this incident based on the data.
+`;
+
+        const completion = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+                { role: "system", content: "You are a Root Cause Analysis expert." },
+                { role: "user", content: prompt }
+            ],
+            temperature: 0.7
+        });
+
+        return completion.choices[0].message.content.trim();
+    } catch (err) {
+        console.error("❌ OpenAI Error (hypothesis):", err.message);
+        return "Failed to generate hypothesis.";
+    }
+}
+
+app.post("/triggerIncident", async (req, res) => {
+    const { incidentId } = req.body ?? {};
+    if (!incidentId) {
+        return res.status(400).json({ error: "Missing incidentId" });
+    }
+
+    console.log(`🚀 Triggering incident workflow for ${incidentId}`);
+
+    const availableTools = await loadManifests();
+    const decision = await decideTools(incidentId, availableTools);
+
+    if (decision.length === 0) {
+        return res.status(500).json({
+            error: "No valid tools selected by orchestration logic"
+        });
+    }
+
+    const responses = [];
+    for (const { worker, tool } of decision) {
+        console.log(`⚙️  Executing ${tool} on ${worker}`);
+        const result = await callWorker(worker, tool, { incidentId });
+        responses.push(result);
+    }
+
+    const hypothesis = await generateHypothesis(responses);
+
+    return res.json({
+        incidentId,
+        selectedTools: decision,
+        hypothesis,
+        workerResponses: responses
+    });
+});
+
+app.listen(PORT, () => {
+    console.log(`✅ Orchestrator running on port ${PORT}`);
+});
